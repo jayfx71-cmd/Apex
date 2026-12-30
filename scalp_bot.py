@@ -390,6 +390,9 @@ def period_text(kind, hist, d):
         a, z = datetime.strptime(keys[0], "%Y-%m-%d"), datetime.strptime(keys[-1], "%Y-%m-%d")
         sub = a.strftime("%a %d %b") + ("" if a == z else " \u2013 " + z.strftime("%a %d %b"))
     sent, wins, be = _sum(keys, hist)
+    period_text.last = {"title": title.replace(" RECAP", "").title().upper() + " RECAP", "sub": sub, "sent": sent, "wins": wins, "be": be,
+                        "rowtitle": ("DAILY" if kind == "week" else "WEEKLY" if kind == "month" else "MONTHLY") + " WINS",
+                        "rows": [(label, _sum(ks, hist)[1]) for label, ks in rows]}
     out = [f"{BRAND_LINE} \u00b7 <b>{title}</b>", f"\U0001F4C5 {sub}", "",
            f"\U0001F4CA Signals taken: <b>{sent}</b>",
            f"\u2705 Winning trades: <b>{wins}</b>",
@@ -417,7 +420,16 @@ def send_period_recaps(s, b, d):
             continue
         txt = period_text(kind, s["history"], d)
         if txt:
-            b.send(txt)
+            sent_ok = False
+            if not TEXT_ONLY:
+                try:
+                    import apex_recap
+                    b.send_photo(apex_recap.period_card(period_text.last, "period.png"), "")
+                    sent_ok = True
+                except Exception as e:
+                    print(f"Period card failed, sending text: {str(e)[:150]}")
+            if not sent_ok:
+                b.send(txt)
         done.append(f"{kind}:{key}")
     s["period_recaps"] = done[-40:]
 
@@ -609,7 +621,16 @@ def main():
         be_n = sum(1 for t in s["closed"] if t.get("day") == day and t["result"] == "BE")
         label = (now + timedelta(hours=1)).strftime("%a %d %b")
         cap = f"\U0001F3C6 <b>APEX VIP DAY RECAP</b> \u00b7 {label}\n{len(wins)} winning trades today"
-        b.send(recap_text(label, wins, be_n))
+        shown = False
+        if not TEXT_ONLY:
+            try:
+                import apex_recap
+                b.send_photo(apex_recap.day_card(label, wins, be_n, sum(s["count"].values()), "recap.png"), "")
+                shown = True
+            except Exception as e:
+                print(f"Recap card failed, sending text: {str(e)[:150]}")
+        if not shown:
+            b.send(recap_text(label, wins, be_n))
         s["recap_days"].append(day)
         record_day(s, day)
         send_period_recaps(s, b, now.date())

@@ -23,6 +23,7 @@ send("\u23F0 <b>Close your open trade before the next signal</b>\n\U0001F514 <b>
 sb._tg_photo(sb.make_scalp_image(b2), sb.caption(b2)); time.sleep(2)
 w = [dict(a, result="TP", r=2.0), dict(b2, result="TP", r=3.0)]
 send(sb.results_text(w)); time.sleep(2)
-send(sb.recap_text("Sat 12 Dec", w, 1)); time.sleep(2)
+import apex_recap
+sb._tg_photo(apex_recap.day_card("Sat 12 Dec", w, 1, 3, "recap.png"), ""); time.sleep(2)
 send(sb.SESSION_TEXT["MORNING"][1])
 print("Preview sent.")
